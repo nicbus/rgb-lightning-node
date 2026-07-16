@@ -31,7 +31,7 @@ IGNORE_PATTERN="$(IFS='|'; echo "${IGNORE_PATTERNS[*]}")"
 LLVM_COV_OPTS=()
 CI=0
 CARGO_TEST_OPTS=("--" "--test-threads=1")
-COV="cargo llvm-cov --verbose --ignore-filename-regex $IGNORE_PATTERN"
+COV="cargo llvm-cov --ignore-filename-regex $IGNORE_PATTERN"
 
 _die() {
     echo "err $*"
