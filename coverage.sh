@@ -3,18 +3,17 @@
 # script to run project tests and report code coverage
 # uses llvm-cov (https://github.com/taiki-e/cargo-llvm-cov)
 
-# from the rust-lightning submodule only the fork's own RGB code (lightning/src/rgb_utils)
-# is kept, everything else in there is upstream. Since llvm-cov's regex engine has no
-# negative lookahead, this is expressed by listing rgb_utils' siblings instead.
-# The list was derived from `git diff v0.2.2..HEAD` inside the submodule, v0.2.2 being the
-# upstream release it forks from: re-check it when rebasing on a new upstream release, as
-# a newly added upstream module would otherwise end up in the report.
+# only include lightning/src/rgb_utils from the rust-lightning submodule, as it
+# contains all the RGB logic, while other changes with respect to upstream are
+# short and only wire the logic in the appropriate places
+#
+# since llvm-cov's regex engine has no negative lookahead, this is expressed by
+# listing rgb_utils' siblings
+#
 # note: these are in addition to common ignore patterns llvm-cov appends on its own
 IGNORE_PATTERNS=(
     # the node's own test module
     'src/test($|/)'
-    # llvm-cov's own target directory
-    'target/llvm\-cov\-target($|/)'
     # all rust-lightning crates other than lightning
     'rust\-lightning/lightning\-'
     # other rust-lightning crates, possiblyrandom being a dependency of the lightning one
@@ -30,7 +29,7 @@ IGNORE_PATTERNS=(
 IGNORE_PATTERN="$(IFS='|'; echo "${IGNORE_PATTERNS[*]}")"
 
 LLVM_COV_OPTS=()
-# tests bind fixed ports and share the regtest services, so they cannot run in parallel
+CI=0
 CARGO_TEST_OPTS=("--" "--test-threads=1")
 COV="cargo llvm-cov --verbose --ignore-filename-regex $IGNORE_PATTERN"
 
@@ -69,8 +68,7 @@ while [ -n "$1" ]; do
             shift
             ;;
         --ci)
-            $COV --lcov --output-path coverage.lcov "${CARGO_TEST_OPTS[@]}"
-            exit 0
+            CI=1
             ;;
         --ignore-run-fail)
             LLVM_COV_OPTS+=("$1")
@@ -86,12 +84,21 @@ while [ -n "$1" ]; do
     shift
 done
 
-_tit "installing requirements"
-rustup component add llvm-tools-preview
-cargo install cargo-llvm-cov
+if [ "$CI" = 1 ]; then
+    # CI version
 
-_tit "generating coverage report"
-$COV --html "${LLVM_COV_OPTS[@]}" "${CARGO_TEST_OPTS[@]}"
+    $COV "${LLVM_COV_OPTS[@]}" --lcov --output-path coverage.lcov "${CARGO_TEST_OPTS[@]}"
+    exit 0
+else
+    # local version
 
-## show html report location
-echo "generated html report: target/llvm-cov/html/index.html"
+    _tit "installing requirements"
+    rustup component add llvm-tools-preview
+    cargo install cargo-llvm-cov
+
+    _tit "generating coverage report"
+    $COV "${LLVM_COV_OPTS[@]}" --html "${CARGO_TEST_OPTS[@]}"
+
+    # show html report location
+    echo "generated html report: target/llvm-cov/html/index.html"
+fi
