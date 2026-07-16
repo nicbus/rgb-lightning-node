@@ -376,6 +376,25 @@ Tests can be executed with:
 cargo test
 ```
 
+## Coverage
+
+Tests can also be run gathering code coverage, using
+[cargo-llvm-cov]. The same regtest services are used, so this cannot run at the
+same time as the tests or the regtest.sh script.
+
+To run the tests and generate an HTML coverage report:
+```sh
+./coverage.sh
+```
+The report is generated in `target/llvm-cov/html/index.html`.
+
+To only run some test(s):
+```sh
+./coverage.sh -t <test_name>
+```
+
+See `./coverage.sh --help` for the available options.
+
 ## Projects using RLN
 
 Here is a list of projects using RLN, in alphabetical order:
@@ -389,6 +408,7 @@ Here is a list of projects using RLN, in alphabetical order:
 
 [Biscuit tokens]: https://www.biscuitsec.org/
 [RGB proxy server]: https://github.com/RGB-Tools/rgb-proxy-server
+[cargo-llvm-cov]: https://github.com/taiki-e/cargo-llvm-cov
 [ldk-sample]: https://github.com/lightningdevkit/ldk-sample
 [OpenAPI specification]: /openapi.yaml
 [rgb-lightning-sample]: https://github.com/RGB-Tools/rgb-lightning-sample
